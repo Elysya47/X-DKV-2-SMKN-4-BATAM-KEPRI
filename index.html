@@ -1,0 +1,887 @@
+<!DOCTYPE html>
+<html lang="id" class="h-full">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Super-App X DKV 2 • SMKN4BATAM (Cloud Synced)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+            display: ['"Fredoka"', 'sans-serif'],
+          },
+          colors: {
+            mint: {
+              50: '#F2FCFA',
+              100: '#DDF8F3',
+              200: '#B8EFE5',
+              300: '#8CE3D2',
+              400: '#52CEB6',
+              500: '#2DB39B',
+              600: '#228F7B',
+            },
+            choco: {
+              50: '#F5ECE8',
+              100: '#E6D2CA',
+              200: '#CDB1A6',
+              300: '#A98172',
+              400: '#7F5545',
+              500: '#5C3A2E',
+              600: '#462C22',
+              700: '#332018',
+              800: '#241711',
+              900: '#17100B',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      background-color: #DDF8F3;
+      background-image: radial-gradient(rgba(70, 44, 34, 0.18) 2px, transparent 2px),
+                        radial-gradient(rgba(70, 44, 34, 0.18) 2px, #DDF8F3 2px);
+      background-size: 36px 36px;
+      background-position: 0 0, 18px 18px;
+      overscroll-behavior: none;
+    }
+    html.dark body {
+      background-color: #17100B;
+      background-image: radial-gradient(rgba(140, 227, 210, 0.14) 2px, transparent 2px),
+                        radial-gradient(rgba(140, 227, 210, 0.14) 2px, #17100B 2px);
+      background-size: 36px 36px;
+      background-position: 0 0, 18px 18px;
+    }
+    .app-viewport {
+      height: 100dvh;
+      max-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    @media (min-width: 768px) {
+      .app-viewport {
+        flex-direction: row;
+      }
+    }
+    .app-scroll::-webkit-scrollbar { width: 5px; height: 5px; }
+    .app-scroll::-webkit-scrollbar-track { background: transparent; }
+    .app-scroll::-webkit-scrollbar-thumb { background: #A98172; border-radius: 9999px; }
+    html.dark .app-scroll::-webkit-scrollbar-thumb { background: #52CEB6; }
+
+    @keyframes fadeInScale {
+      from { opacity: 0; transform: scale(0.96) translateY(8px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .animate-app-in {
+      animation: fadeInScale 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+  </style>
+</head>
+<body class="text-choco-700 dark:text-mint-100 antialiased selection:bg-mint-300 selection:text-choco-900">
+
+  <!-- APP VIEWPORT WRAPPER -->
+  <div class="app-viewport">
+
+    <!-- DESKTOP SIDEBAR NAVIGATION -->
+    <aside class="hidden md:flex flex-col w-72 bg-white/90 dark:bg-choco-800/95 backdrop-blur-xl border-r-2 border-choco-700/10 dark:border-mint-300/15 p-5 shrink-0 z-30">
+      <div class="flex items-center gap-3.5 mb-8 pb-5 border-b border-choco-700/10 dark:border-mint-300/15">
+        <div class="w-12 h-12 rounded-2xl bg-choco-700 dark:bg-mint-400 text-mint-50 dark:text-choco-900 flex items-center justify-center font-display font-bold text-2xl shadow-md">
+          🍦
+        </div>
+        <div>
+          <h1 class="font-display font-bold text-lg text-choco-800 dark:text-mint-200 leading-tight">X DKV 2</h1>
+          <p class="text-[11px] font-extrabold uppercase tracking-wider text-choco-400 dark:text-mint-300">Cloud Synced App</p>
+        </div>
+      </div>
+
+      <nav id="desktopNav" class="space-y-1.5 flex-1 overflow-y-auto app-scroll pr-1 font-semibold text-sm">
+        <button onclick="switchTab('home')" class="nav-btn-desk w-full flex items-center gap-3 px-4 py-3 rounded-2xl bg-choco-700 dark:bg-mint-400 text-mint-50 dark:text-choco-900 shadow-sm transition">
+          <span class="text-lg">🏠</span> Beranda Dashboard
+        </button>
+        <button onclick="switchTab('students')" class="nav-btn-desk w-full flex items-center gap-3 px-4 py-3 rounded-2xl hover:bg-mint-100 dark:hover:bg-choco-700 transition">
+          <span class="text-lg">👥</span> 35 Anggota Kelas
+        </button>
+        <button onclick="switchTab('structure')" class="nav-btn-desk w-full flex items-center gap-3 px-4 py-3 rounded-2xl hover:bg-mint-100 dark:hover:bg-choco-700 transition">
+          <span class="text-lg">👑</span> Struktur Organisasi
+        </button>
+        <button onclick="switchTab('schedule')" class="nav-btn-desk w-full flex items-center gap-3 px-4 py-3 rounded-2xl hover:bg-mint-100 dark:hover:bg-choco-700 transition">
+          <span class="text-lg">📅</span> Jadwal Pelajaran
+        </button>
+        <button onclick="switchTab('piket')" class="nav-btn-desk w-full flex items-center gap-3 px-4 py-3 rounded-2xl hover:bg-mint-100 dark:hover:bg-choco-700 transition">
+          <span class="text-lg">🧹</span> Jadwal Piket
+        </button>
+        <button onclick="switchTab('playlist')" class="nav-btn-desk w-full flex items-center gap-3 px-4 py-3 rounded-2xl hover:bg-mint-100 dark:hover:bg-choco-700 transition">
+          <span class="text-lg">🎵</span> Playlist Fav Song
+        </button>
+        <button onclick="switchTab('pets')" class="nav-btn-desk w-full flex items-center gap-3 px-4 py-3 rounded-2xl hover:bg-mint-100 dark:hover:bg-choco-700 transition">
+          <span class="text-lg">🐾</span> Hewan Favorit
+        </button>
+        <button onclick="switchTab('finance')" class="nav-btn-desk w-full flex items-center gap-3 px-4 py-3 rounded-2xl hover:bg-mint-100 dark:hover:bg-choco-700 transition">
+          <span class="text-lg">💰</span> Uang Kas Kelas
+        </button>
+        <button onclick="switchTab('admin')" class="nav-btn-desk w-full flex items-center gap-3 px-4 py-3 rounded-2xl text-amber-600 dark:text-amber-400 hover:bg-amber-100 dark:hover:bg-choco-700 transition">
+          <span class="text-lg">🔐</span> Menu Admin (<span id="adminSidebarStatus">Terkunci</span>)
+        </button>
+      </nav>
+
+      <div class="pt-4 mt-2 border-t border-choco-700/10 dark:border-mint-300/15 flex items-center justify-between">
+        <button onclick="toggleDarkMode()" class="p-3 rounded-2xl bg-mint-100 dark:bg-choco-700 text-choco-800 dark:text-mint-200 hover:scale-105 transition">
+          <span id="deskThemeIcon">🌙 Dark Mode</span>
+        </button>
+        <button onclick="openAdminModal()" class="px-4 py-3 rounded-2xl bg-choco-700 dark:bg-mint-400 text-mint-50 dark:text-choco-900 font-bold text-xs">
+          🔑 Admin Login
+        </button>
+      </div>
+    </aside>
+
+    <!-- MAIN APP CONTENT AREA -->
+    <main class="flex-1 flex flex-col min-w-0 bg-transparent overflow-hidden">
+      
+      <!-- TOP HEADER -->
+      <header class="shrink-0 bg-white/80 dark:bg-choco-800/85 backdrop-blur-md px-4 sm:px-6 py-3.5 border-b border-choco-700/10 dark:border-mint-300/15 flex items-center justify-between gap-3 z-20">
+        <div class="flex items-center gap-3 flex-1 max-w-xl">
+          <div class="md:hidden w-10 h-10 rounded-2xl bg-choco-700 dark:bg-mint-400 text-mint-50 dark:text-choco-900 flex items-center justify-center font-display font-bold text-lg shadow">
+            🍦
+          </div>
+          <div class="relative flex-1">
+            <svg class="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-choco-400 dark:text-mint-300" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <circle cx="11" cy="11" r="8"></circle>
+              <path d="M21 21l-4.35-4.35"></path>
+            </svg>
+            <input id="globalSearchInput" oninput="handleGlobalSearch(this.value)" type="text" placeholder="Cari siswa, hobi, cita-cita..." class="w-full pl-10 pr-4 py-2.5 rounded-2xl bg-mint-50 dark:bg-choco-900 border border-choco-700/15 dark:border-mint-300/20 text-xs sm:text-sm font-medium focus:outline-none focus:ring-2 focus:ring-choco-600 dark:focus:ring-mint-400 transition" />
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <!-- Firebase Sync Indicator Badge -->
+          <button onclick="openCloudModal()" id="cloudStatusBadge" class="flex items-center gap-1.5 px-3 py-2 rounded-2xl bg-emerald-100 dark:bg-choco-900 text-emerald-800 dark:text-emerald-400 font-bold text-xs shadow-sm">
+            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+            <span class="hidden sm:inline">Cloud Sync</span>
+          </button>
+          <button onclick="toggleDarkMode()" class="md:hidden p-2.5 rounded-2xl bg-mint-100 dark:bg-choco-700 text-choco-800 dark:text-mint-200">
+            <span>🌙</span>
+          </button>
+          <button onclick="openAdminModal()" class="flex items-center gap-1.5 px-3.5 py-2.5 rounded-2xl bg-choco-700 dark:bg-mint-400 text-mint-50 dark:text-choco-900 font-extrabold text-xs shadow-sm">
+            <span>🔑</span>
+            <span class="hidden sm:inline" id="topAdminLabel">Admin</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- SCROLLABLE DASHBOARD VIEWPORT -->
+      <div id="appContainer" class="flex-1 overflow-y-auto app-scroll p-4 sm:p-6 lg:p-8">
+        <!-- Rendered dynamically -->
+      </div>
+
+      <!-- MOBILE BOTTOM NAVIGATION BAR -->
+      <nav class="md:hidden shrink-0 bg-white/95 dark:bg-choco-800/95 backdrop-blur-xl border-t border-choco-700/15 dark:border-mint-300/20 px-2 py-2 flex items-center justify-around z-30">
+        <button onclick="switchTab('home')" class="mob-nav-btn flex flex-col items-center gap-1 py-1 px-3 rounded-2xl text-choco-700 dark:text-mint-400 transition" data-tab="home">
+          <span class="text-xl">🏠</span>
+          <span class="text-[10px] font-extrabold">Beranda</span>
+        </button>
+        <button onclick="switchTab('students')" class="mob-nav-btn flex flex-col items-center gap-1 py-1 px-3 rounded-2xl text-choco-500 dark:text-mint-200/70 transition" data-tab="students">
+          <span class="text-xl">👥</span>
+          <span class="text-[10px] font-extrabold">Anggota</span>
+        </button>
+        <button onclick="switchTab('schedule')" class="mob-nav-btn flex flex-col items-center gap-1 py-1 px-3 rounded-2xl text-choco-500 dark:text-mint-200/70 transition" data-tab="schedule">
+          <span class="text-xl">📅</span>
+          <span class="text-[10px] font-extrabold">Jadwal</span>
+        </button>
+        <button onclick="switchTab('finance')" class="mob-nav-btn flex flex-col items-center gap-1 py-1 px-3 rounded-2xl text-choco-500 dark:text-mint-200/70 transition" data-tab="finance">
+          <span class="text-xl">💰</span>
+          <span class="text-[10px] font-extrabold">Kas</span>
+        </button>
+      </nav>
+
+    </main>
+  </div>
+
+  <!-- MODAL / DRAWER -->
+  <div id="appModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-choco-950/70 backdrop-blur-sm">
+    <div class="relative w-full max-w-xl max-h-[88vh] overflow-y-auto app-scroll rounded-3xl bg-mint-50 dark:bg-choco-900 border-2 border-choco-700/20 dark:border-mint-300/30 shadow-2xl p-6 sm:p-8 animate-app-in">
+      <button onclick="closeAppModal()" class="absolute top-5 right-5 w-9 h-9 rounded-xl bg-choco-700/10 dark:bg-mint-300/15 flex items-center justify-center font-bold hover:bg-choco-700 hover:text-white transition">✕</button>
+      <div id="modalBodyContent"></div>
+    </div>
+  </div>
+
+  <!-- MODAL ADMIN LOGIN -->
+  <div id="adminModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-choco-950/70 backdrop-blur-sm">
+    <div class="relative w-full max-w-sm rounded-3xl bg-mint-50 dark:bg-choco-900 border-2 border-choco-700/20 dark:border-mint-300/30 shadow-2xl p-6 text-center animate-app-in">
+      <div class="w-14 h-14 mx-auto rounded-2xl bg-choco-700 dark:bg-mint-400 text-mint-50 dark:text-choco-900 flex items-center justify-center text-2xl mb-3 shadow">🔐</div>
+      <h3 class="font-display font-bold text-xl text-choco-800 dark:text-mint-200">Autentikasi Admin</h3>
+      <p class="text-xs text-choco-500 dark:text-mint-300 mt-1 mb-4">Masukkan password rahasia untuk akses edit online.</p>
+      <form onsubmit="handleAdminLogin(event)" class="space-y-3">
+        <input id="adminPassInput" type="password" placeholder="Password rahasia..." class="w-full px-4 py-3 rounded-2xl bg-white dark:bg-choco-800 border text-center font-bold tracking-widest focus:outline-none" required />
+        <p id="adminErrText" class="hidden text-xs text-red-500 font-bold">Password salah!</p>
+        <button type="submit" class="w-full py-3 rounded-2xl bg-choco-700 dark:bg-mint-400 text-mint-50 dark:text-choco-900 font-extrabold text-sm shadow">Masuk Admin</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL CLOUD / FIREBASE CONFIG -->
+  <div id="cloudModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-choco-950/70 backdrop-blur-sm">
+    <div class="relative w-full max-w-md rounded-3xl bg-mint-50 dark:bg-choco-900 border-2 border-choco-700/20 dark:border-mint-300/30 shadow-2xl p-6 animate-app-in">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="font-display font-bold text-lg text-choco-800 dark:text-mint-200">Status & Konfigurasi Cloud</h3>
+        <button onclick="closeCloudModal()" class="w-8 h-8 rounded-xl bg-choco-700/10 flex items-center justify-center font-bold">✕</button>
+      </div>
+      <div class="space-y-3 text-xs">
+        <p class="text-choco-600 dark:text-mint-300">Aplikasi ini terhubung secara real-time via Cloud Firestore database untuk sinkronisasi data seluruh anggota dan kas kelas.</p>
+        <div class="p-3 rounded-2xl bg-white dark:bg-choco-800 border font-mono space-y-1">
+          <p><strong>App ID:</strong> <span id="lblAppId">...</span></p>
+          <p><strong>Koneksi:</strong> <span id="lblConnStatus" class="text-emerald-600 font-bold">Aktif & Sinkron</span></p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICATION -->
+  <div id="toastBox" class="fixed bottom-16 md:bottom-6 left-1/2 -translate-x-1/2 z-50 hidden px-4 py-2.5 rounded-2xl bg-choco-800 dark:bg-mint-400 text-mint-50 dark:text-choco-900 font-bold text-xs shadow-2xl"></div>
+
+  <!-- FIREBASE & APP LOGIC -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, setDoc, getDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    // Global Environment variables provided by container
+    const appId = typeof __app_id !== 'undefined' ? __app_id : 'xdkv2-smkn4batam-default';
+    const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : {
+      apiKey: "AIzaSyDummyKeyForFallbackOnly",
+      authDomain: "xdkv2-app.firebaseapp.com",
+      projectId: "xdkv2-app",
+      storageBucket: "xdkv2-app.appspot.com",
+      messagingSenderId: "123456789",
+      appId: "1:12345:web:abcde"
+    };
+
+    document.getElementById('lblAppId').textContent = appId;
+
+    let db, auth, currentUser = null;
+    let isFirebaseReady = false;
+
+    // Default data structure
+    const DEFAULT_DATA = {
+      hero: {
+        className: "X DKV 2",
+        school: "SMKN 4 BATAM",
+        year: "2026/2027",
+        slogan: "XDKV2 kluarga cemara dan solid",
+        walas: "Rizka Septialis S.pd"
+      },
+      students: [
+        { no: 1, nisn: "0107458013", name: "ADARA NURFIANSYAH", nickname: "Adara", religion: "Islam", gender: "Perempuan", role: "", hobby: "Menggambar", dream: "Pengusaha", smp: "SMPN 3 Batam", pet: "Kucing", song: "Tektek it" },
+        { no: 2, nisn: "0112079348", name: "ADITYA ALFHARIZ", nickname: "Fhariz", religion: "Islam", gender: "Laki-laki", role: "", hobby: "Main game", dream: "Pengusaha", smp: "SMP 25 Batam", pet: "Kucing", song: "Oasis" },
+        { no: 3, nisn: "0106097936", name: "AISYATUL RAMADHANIAH S.", nickname: "Syatul", religion: "Islam", gender: "Perempuan", role: "", hobby: "Make up", dream: "Pengusaha butik + MUA", smp: "SMPN 47 Batam", pet: "-", song: "Denada" },
+        { no: 4, nisn: "0105327300", name: "ANGELYN NATASYA T.", nickname: "Tasya", religion: "Kristen", gender: "Perempuan", role: "Seksi Keamanan", hobby: "Badminton & Menggambar", dream: "Wedding Photographer", smp: "SMPN 57 Batam", pet: "Doberman, German Shepherd", song: "Double take" },
+        { no: 5, nisn: "0106848071", name: "AVARA MOHANA S. A.", nickname: "Vara", religion: "Islam", gender: "Perempuan", role: "Bendahara 1", hobby: "Volly", dream: "Welder", smp: "MTsN 2 Batam", pet: "-", song: "Tentang dia" },
+        { no: 6, nisn: "0106838256", name: "ARTIKA SARI DEVI", nickname: "Tika", religion: "Islam", gender: "Perempuan", role: "", hobby: "Berenang", dream: "Dokter", smp: "SMPN 20 Batam", pet: "Kuda, Hamster", song: "Doa" },
+        { no: 7, nisn: "3116456052", name: "CELLINE", nickname: "Celline", religion: "Islam", gender: "Perempuan", role: "", hobby: "Menggambar", dream: "Dokter", smp: "SMPN 25 Batam", pet: "Kucing", song: "Not another song about love" },
+        { no: 8, nisn: "0101843061", name: "DIMAS FIRMANSYAH R.", nickname: "Dimas", religion: "Islam", gender: "Laki-laki", role: "", hobby: "Volly", dream: "Pengusaha", smp: "SMPN 41 Batam", pet: "Kucing", song: "Oasis" },
+        { no: 9, nisn: "0111233075", name: "FATAN RUZAIN", nickname: "Fatan", religion: "Islam", gender: "Laki-laki", role: "", hobby: "Gambar", dream: "Business man", smp: "SMPN 25 Batam", pet: "Buaya", song: "Oasis" },
+        { no: 10, nisn: "0104130008", name: "GRACIA LAURA ARDIAN", nickname: "Gracia", religion: "Islam", gender: "Perempuan", role: "", hobby: "Menggambar", dream: "Illustrator animasi", smp: "SMPN 47 Batam", pet: "Kucing Siam", song: "8 letter" },
+        { no: 11, nisn: "0106233419", name: "HENOKH VALENTINO P.", nickname: "Henokh", religion: "Kristen", gender: "Laki-laki", role: "", hobby: "-", dream: "-", smp: "-", pet: "Kucing", song: "If" },
+        { no: 12, nisn: "0112713444", name: "HIRMA MALINI", nickname: "Hirma", religion: "Islam", gender: "Perempuan", role: "", hobby: "Menulis", dream: "Pengusaha", smp: "SMP NWDI Batam", pet: "Kucing", song: "Sure thing" },
+        { no: 13, nisn: "0108539845", name: "JECK LISON", nickname: "Jeck", religion: "Buddha", gender: "Laki-laki", role: "Seksi Kebersihan", hobby: "Menggambar", dream: "Pengusaha", smp: "SMPN 25 Batam", pet: "Hamster, Anjing, Babi, Kelinci, Kucing", song: "Tally" },
+        { no: 14, nisn: "0103453567", name: "JENNI / LENNI AGUSTINA B. S.", nickname: "Lenni", religion: "Kristen", gender: "Perempuan", role: "", hobby: "Make up", dream: "Salon owner", smp: "SMPN 25 Batam", pet: "Anjing", song: "Great expectation" },
+        { no: 15, nisn: "0111447002", name: "LIVI ANGGELIA LIU", nickname: "Livi", religion: "Buddha", gender: "Perempuan", role: "", hobby: "Menggambar", dream: "Animator / Illustrator", smp: "SMPN 25 Batam", pet: "Hamster", song: "Lana Del Rey" },
+        { no: 16, nisn: "0116000280", name: "KYARA RAYSA H.", nickname: "Kyara", religion: "Kristen", gender: "Perempuan", role: "Seksi Keamanan", hobby: "Menggambar", dream: "Ilustrator", smp: "SMP Teramia", pet: "Kucing", song: "Manele on streets" },
+        { no: 17, nisn: "0096907866", name: "KHAIRANI NABILA PUTERI", nickname: "Khai", religion: "Islam", gender: "Perempuan", role: "Wakil Ketua Kelas", hobby: "Denger musik", dream: "Jadi orang sukses", smp: "SMPN 25 Batam", pet: "Corydoras", song: "The world is ugly" },
+        { no: 18, nisn: "0102659405", name: "MOHAMMAD AL RAJA B.", nickname: "Raja", religion: "Islam", gender: "Laki-laki", role: "", hobby: "-", dream: "-", smp: "-", pet: "Kucing", song: "Ku tak bisa" },
+        { no: 19, nisn: "0109475641", name: "MEDIAN ARYA P. S.", nickname: "Median", religion: "Islam", gender: "Laki-laki", role: "", hobby: "Main Game", dream: "Aviation-Related", smp: "SMP 25 Batam", pet: "Spotted Seals", song: "Sān-Z HOYO-MiX" },
+        { no: 20, nisn: "3109240722", name: "MARIO ARTHA PUTRA L. T.", nickname: "Mario", religion: "Kristen", gender: "Laki-laki", role: "", hobby: "Nonton film", dream: "Pengusaha", smp: "SMP 25 Batam", pet: "Ayam", song: "Everybody wants to rule the world" },
+        { no: 21, nisn: "0106298674", name: "MUHAMMAD RAFI NASUTION", nickname: "Rafi", religion: "Islam", gender: "Laki-laki", role: "", hobby: "Basket", dream: "Jadi orang sukses", smp: "SMP IT Nurul Muhajirin", pet: "Kucing", song: "Hayya hayya" },
+        { no: 22, nisn: "0102724137", name: "MUHAMMAD AZHAR FIRDAUS B. A.", nickname: "Azhar", religion: "Islam", gender: "Laki-laki", role: "", hobby: "-", dream: "-", smp: "-", pet: "-", song: "Oasis - Shape of My Heart" },
+        { no: 23, nisn: "0102912417", name: "MUHAMMAD FARREL FERDIAN", nickname: "Farrel", religion: "Islam", gender: "Laki-laki", role: "", hobby: "Main game", dream: "Art Director / Cinematographer", smp: "SMPN 3 Batam", pet: "Wombat", song: "Frost children" },
+        { no: 24, nisn: "0107464648", name: "NABILLA DWI FEBRIANA", nickname: "Nabila Dwi", religion: "Islam", gender: "Perempuan", role: "Bendahara 2", hobby: "Apa aja lh", dream: "Pengusaha", smp: "SMPN 41 Batam", pet: "Kucing", song: "Titik nadir" },
+        { no: 25, nisn: "0113889239", name: "NABILA PUTRI RIZANA", nickname: "Nabila Putri", religion: "Islam", gender: "Perempuan", role: "Sekretaris 2", hobby: "Berenang", dream: "Pengusaha", smp: "Al Hikmah Putri", pet: "Kupu-kupu", song: "Firasat" },
+        { no: 26, nisn: "0112185977", name: "RAFIDA RAMTIA JOHOR", nickname: "Rafida", religion: "Islam", gender: "Perempuan", role: "", hobby: "Masak", dream: "Yang halal pokoknya", smp: "SMPN 20 Batam", pet: "Capybara", song: "Love myself" },
+        { no: 27, nisn: "0104660750", name: "REDNIA SIBURIAN", nickname: "Nia", religion: "Kristen", gender: "Perempuan", role: "Seksi Kebersihan", hobby: "Denger musik", dream: "Hakim", smp: "SMPN 3 Batam", pet: "Panda", song: "Best part" },
+        { no: 28, nisn: "3099748867", name: "SEVIRA SUDRAJAT", nickname: "Sevira", religion: "Islam", gender: "Perempuan", role: "", hobby: "Masak", dream: "Kerja di Jepang", smp: "SMPN 56 Batam", pet: "Monkey", song: "Goyang nasi padang" },
+        { no: 29, nisn: "0106465494", name: "SITI NURASYFA N. P.", nickname: "Chita", religion: "Islam", gender: "Perempuan", role: "", hobby: "Menggambar", dream: "Desainer busana", smp: "SMPN 25 Batam", pet: "Anjing", song: "Lana Del Rey" },
+        { no: 30, nisn: "3093236819", name: "SYASYA DIANTI HUSODO", nickname: "Syasya", religion: "Islam", gender: "Perempuan", role: "Sekretaris 1", hobby: "-", dream: "-", smp: "-", pet: "Kucing", song: "What the hell" },
+        { no: 31, nisn: "0103526319", name: "PAHIRAH AULIA RAMADANI", nickname: "Pahira", religion: "Islam", gender: "Perempuan", role: "", hobby: "Main game & Menggambar", dream: "Artist / Pelukis", smp: "El-Yasin", pet: "Rubah Merah", song: "Falling behind" },
+        { no: 32, nisn: "0108594055", name: "YUSUF PUTRA ABDILLAH S.", nickname: "Yusuf", religion: "Islam", gender: "Laki-laki", role: "", hobby: "Mengaji", dream: "Investor", smp: "Ponpes Daarul Hikam", pet: "Ayam", song: "Song of Sabdatama" },
+        { no: 33, nisn: "0112622893", name: "MAVI MARMARA", nickname: "Mavi", religion: "Islam", gender: "Laki-laki", role: "Ketua Kelas", hobby: "Olahraga", dream: "Arsitek", smp: "SMPN 20 Batam", pet: "Kucing", song: "Merry Christmas" },
+        { no: 34, nisn: "0102927483", name: "NABILLA", nickname: "Nabilla", religion: "Islam", gender: "Perempuan", role: "", hobby: "Olahraga", dream: "PT Freeport", smp: "SMPN 3 Batam", pet: "Kelinci", song: "Bulan bintang" },
+        { no: 35, nisn: "0108096030", name: "SANDYKA AMOS MANIL", nickname: "Sandyka", religion: "Kristen", gender: "Laki-laki", role: "", hobby: "Running", dream: "Atlet", smp: "SMP 57 Batam", pet: "Singa", song: "Maafkan" }
+      ],
+      structure: [
+        { role: "Wali Kelas", name: "Rizka Septialis S.pd", desc: "Pembimbing Kelas", icon: "👩‍🏫" },
+        { role: "Ketua Kelas", name: "Mavi Marmarra", desc: "Pimpinan Kelas", icon: "👑" },
+        { role: "Wakil Ketua", name: "Khairani Nabila Puteri", desc: "Wakil Pimpinan", icon: "⭐" },
+        { role: "Sekretaris 1", name: "Syasya Dianti Husodo", desc: "Administrasi", icon: "📝" },
+        { role: "Sekretaris 2", name: "Nabila Putri Rizana", desc: "Administrasi", icon: "📋" },
+        { role: "Bendahara 1", name: "Avara Mohana S. A.", desc: "Keuangan Kelas", icon: "💰" },
+        { role: "Bendahara 2", name: "Nabilla Dwi Febriana", desc: "Keuangan Kelas", icon: "💳" },
+        { role: "Seksi Keamanan", name: "Angelyn & Kyara", desc: "Ketertiban Kelas", icon: "🛡️" },
+        { role: "Seksi Kebersihan", name: "Rednia & Jeck Lison", desc: "Kebersihan & Estetika", icon: "🌿" }
+      ],
+      piket: {
+        Senin: ["Rafi", "Azhar", "Aisyatul", "Pahira", "Lenni", "Khairani"],
+        Selasa: ["Henokh", "Nabila Dwi", "Hirma", "Tika", "Adara", "Sandyka"],
+        Rabu: ["Fariz", "Farrel", "Dimas", "Jeck", "Sevira", "Rafida", "Livi", "Kyara"],
+        Kamis: ["Median", "Fatan", "Yusuf", "Nabila Putri", "Syasya", "Chita", "Mavi"],
+        Jumat: ["Raja", "Mario", "Avara", "Gracia", "Celline", "Nia", "Tasya", "Nabilla"]
+      },
+      jadwal: {
+        ganjil: {
+          Senin: ["07.00 - 07.40 Upacara", "07.40 - 09.00 PPKn", "09.00 - 11.20 PJOK", "11.20 - 13.30 SBDY", "13.30 - 15.30 Agama"],
+          Selasa: ["07.00 - 09.40 MTK", "10.00 - 11.20 SI", "11.20 - 12.00 BK", "12.50 - 15.30 BINDO"],
+          Rabu: ["07.00 - 08.20 SBDY", "08.20 - 10.40 BING", "10.40 - 12.00 PPKn", "12.50 - 14.50 PJOK", "14.50 - 15.30 Pramuka"],
+          Kamis: ["07.00 - 07.40 Senam", "07.40 - 10.40 MTK", "10.40 - 13.30 Agama", "13.30 - 15.30 BING"],
+          Jumat: ["07.00 - 07.40 BP", "07.40 - 09.00 BING", "09.00 - 12.00 BINDO"]
+        },
+        genap: {
+          Senin: ["07.00 - 07.40 Upacara", "07.40 - 09.40 IPAS", "10.00 - 12.00 Infor", "12.50 - 15.30 DDPK"],
+          Selasa: ["07.00 - 09.40 Infor", "10.00 - 12.00 IPAS", "12.50 - 15.30 DDPK"],
+          Rabu: ["07.00 - 09.00 IPAS", "09.00 - 10.40 KKA", "10.40 - 14.50 DDPK", "14.50 - 15.30 Pramuka"],
+          Kamis: ["07.00 - 07.40 Senam", "07.40 - 09.00 SI", "09.00 - 09.40 Walas", "10.00 - 14.10 DDPK", "14.10 - 15.30 KKA"],
+          Jumat: ["07.00 - 07.40 BP", "07.40 - 09.40 DDPK", "10.00 - 12.00 IPAS"]
+        }
+      },
+      kas: {}
+    };
+
+    const MONTHS = ["Juli", "Agustus", "September", "Oktober", "November", "Desember", "Januari", "Februari", "Maret", "April", "Mei", "Juni"];
+    MONTHS.forEach(m => {
+      const records = {};
+      DEFAULT_DATA.students.forEach(s => {
+        records[s.no] = { paid: m === "September" ? true : false, amount: 5000 };
+      });
+      DEFAULT_DATA.kas[m] = {
+        perPerson: 5000,
+        customTotal: m === "September" ? 2500000 : 0,
+        records
+      };
+    });
+
+    window.appData = JSON.parse(JSON.stringify(DEFAULT_DATA));
+    window.isAdmin = sessionStorage.getItem('xdkv2_admin_app') === 'true';
+    window.currentTab = 'home';
+    window.currentScheduleType = 'ganjil';
+    window.currentKasMonth = 'September';
+
+    // Initialize Firebase & Firestore sync
+    async function initFirebase() {
+      try {
+        const app = initializeApp(firebaseConfig);
+        db = getFirestore(app);
+        auth = getAuth(app);
+
+        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+          await signInWithCustomToken(auth, __initial_auth_token);
+        } else {
+          await signInAnonymously(auth);
+        }
+        currentUser = auth.currentUser;
+        isFirebaseReady = true;
+
+        // Sync from Firestore path: artifacts/{appId}/public/data/classdata
+        const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'classdata');
+        
+        onSnapshot(docRef, (snapshot) => {
+          if (snapshot.exists()) {
+            const remoteData = snapshot.data();
+            if (remoteData && remoteData.students) {
+              window.appData = remoteData;
+              renderCurrentScreen();
+            }
+          } else {
+            // Seed initial data if not exists
+            setDoc(docRef, DEFAULT_DATA);
+          }
+        }, (err) => {
+          console.error("Firestore sync error:", err);
+        });
+
+      } catch (e) {
+        console.warn("Firebase offline mode / fallback:", e);
+      }
+    }
+
+    window.persistDataToCloud = async function() {
+      if (!isFirebaseReady || !db) return;
+      try {
+        const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'classdata');
+        await setDoc(docRef, window.appData);
+        showToast('Data tersimpan di cloud!');
+      } catch (e) {
+        console.error("Failed saving to cloud:", e);
+      }
+    };
+
+    window.showToast = function(msg) {
+      const b = document.getElementById('toastBox');
+      if(!b) return;
+      b.textContent = msg;
+      b.classList.remove('hidden');
+      setTimeout(() => b.classList.add('hidden'), 2600);
+    };
+
+    window.switchTab = function(tab) {
+      window.currentTab = tab;
+      document.querySelectorAll('.nav-btn-desk').forEach(btn => {
+        btn.className = "nav-btn-desk w-full flex items-center gap-3 px-4 py-3 rounded-2xl hover:bg-mint-100 dark:hover:bg-choco-700 transition";
+      });
+      document.querySelectorAll('.mob-nav-btn').forEach(btn => {
+        btn.className = "mob-nav-btn flex flex-col items-center gap-1 py-1 px-3 rounded-2xl text-choco-400 dark:text-mint-200/60 transition";
+      });
+
+      const deskEl = document.querySelector(`[onclick="switchTab('${tab}')"]`);
+      if(deskEl && deskEl.classList.contains('nav-btn-desk')) {
+        deskEl.className = "nav-btn-desk w-full flex items-center gap-3 px-4 py-3 rounded-2xl bg-choco-700 dark:bg-mint-400 text-mint-50 dark:text-choco-900 shadow-sm transition";
+      }
+
+      const mobEl = document.querySelector(`.mob-nav-btn[data-tab="${tab}"]`);
+      if(mobEl) {
+        mobEl.className = "mob-nav-btn flex flex-col items-center gap-1 py-1 px-3 rounded-2xl text-choco-800 dark:text-mint-400 font-bold transition";
+      }
+
+      renderCurrentScreen();
+    }
+
+    window.renderCurrentScreen = function() {
+      const container = document.getElementById('appContainer');
+      if(!container) return;
+      container.scrollTop = 0;
+
+      if (window.currentTab === 'home') container.innerHTML = renderHomeScreen();
+      else if (window.currentTab === 'students') container.innerHTML = renderStudentsScreen();
+      else if (window.currentTab === 'structure') container.innerHTML = renderStructureScreen();
+      else if (window.currentTab === 'schedule') container.innerHTML = renderScheduleScreen();
+      else if (window.currentTab === 'piket') container.innerHTML = renderPiketScreen();
+      else if (window.currentTab === 'playlist') container.innerHTML = renderPlaylistScreen();
+      else if (window.currentTab === 'pets') container.innerHTML = renderPetsScreen();
+      else if (window.currentTab === 'finance') container.innerHTML = renderFinanceScreen();
+      else if (window.currentTab === 'admin') container.innerHTML = renderAdminScreen();
+    }
+
+    function renderHomeScreen() {
+      return `
+        <div class="space-y-6 max-w-6xl mx-auto animate-app-in pb-12">
+          <div class="rounded-3xl bg-gradient-to-r from-choco-700 to-choco-600 dark:from-choco-800 dark:to-choco-900 text-mint-50 p-6 sm:p-8 shadow-xl relative overflow-hidden">
+            <div class="absolute right-4 -bottom-6 opacity-15 text-9xl">🍦</div>
+            <div class="relative z-10">
+              <span class="px-3 py-1 rounded-full bg-mint-400 text-choco-900 text-[11px] font-extrabold uppercase tracking-widest">${window.appData.hero.school} • Online Synced</span>
+              <h2 class="font-display font-bold text-3xl sm:text-5xl mt-2">${window.appData.hero.className}</h2>
+              <p class="text-sm sm:text-base text-mint-200 mt-1 font-medium">"${window.appData.hero.slogan}"</p>
+              <div class="mt-4 flex flex-wrap items-center gap-4 text-xs font-bold opacity-90">
+                <span>👩‍🏫 Wali Kelas: ${window.appData.hero.walas}</span>
+                <span>👥 ${window.appData.students.length} Siswa DKV</span>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <h3 class="font-display font-bold text-lg text-choco-800 dark:text-mint-200 mb-3.5">Layanan Super-App X DKV 2</h3>
+            <div class="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-6 gap-3 sm:gap-4">
+              <button onclick="switchTab('students')" class="group flex flex-col items-center p-4 rounded-3xl bg-white dark:bg-choco-800 border-2 border-choco-700/10 dark:border-mint-300/15 shadow-sm hover:scale-105 transition">
+                <div class="w-12 h-12 rounded-2xl bg-mint-200 dark:bg-choco-900 flex items-center justify-center text-2xl mb-2 group-hover:rotate-6 transition">👥</div>
+                <span class="font-bold text-xs text-choco-800 dark:text-mint-100 text-center">Anggota Kelas</span>
+              </button>
+              <button onclick="switchTab('structure')" class="group flex flex-col items-center p-4 rounded-3xl bg-white dark:bg-choco-800 border-2 border-choco-700/10 dark:border-mint-300/15 shadow-sm hover:scale-105 transition">
+                <div class="w-12 h-12 rounded-2xl bg-amber-100 dark:bg-choco-900 flex items-center justify-center text-2xl mb-2 group-hover:rotate-6 transition">👑</div>
+                <span class="font-bold text-xs text-choco-800 dark:text-mint-100 text-center">Struktur Inti</span>
+              </button>
+              <button onclick="switchTab('schedule')" class="group flex flex-col items-center p-4 rounded-3xl bg-white dark:bg-choco-800 border-2 border-choco-700/10 dark:border-mint-300/15 shadow-sm hover:scale-105 transition">
+                <div class="w-12 h-12 rounded-2xl bg-sky-100 dark:bg-choco-900 flex items-center justify-center text-2xl mb-2 group-hover:rotate-6 transition">📅</div>
+                <span class="font-bold text-xs text-choco-800 dark:text-mint-100 text-center">Jadwal Pelajaran</span>
+              </button>
+              <button onclick="switchTab('piket')" class="group flex flex-col items-center p-4 rounded-3xl bg-white dark:bg-choco-800 border-2 border-choco-700/10 dark:border-mint-300/15 shadow-sm hover:scale-105 transition">
+                <div class="w-12 h-12 rounded-2xl bg-emerald-100 dark:bg-choco-900 flex items-center justify-center text-2xl mb-2 group-hover:rotate-6 transition">🧹</div>
+                <span class="font-bold text-xs text-choco-800 dark:text-mint-100 text-center">Jadwal Piket</span>
+              </button>
+              <button onclick="switchTab('playlist')" class="group flex flex-col items-center p-4 rounded-3xl bg-white dark:bg-choco-800 border-2 border-choco-700/10 dark:border-mint-300/15 shadow-sm hover:scale-105 transition">
+                <div class="w-12 h-12 rounded-2xl bg-pink-100 dark:bg-choco-900 flex items-center justify-center text-2xl mb-2 group-hover:rotate-6 transition">🎵</div>
+                <span class="font-bold text-xs text-choco-800 dark:text-mint-100 text-center">Playlist Lagu</span>
+              </button>
+              <button onclick="switchTab('pets')" class="group flex flex-col items-center p-4 rounded-3xl bg-white dark:bg-choco-800 border-2 border-choco-700/10 dark:border-mint-300/15 shadow-sm hover:scale-105 transition">
+                <div class="w-12 h-12 rounded-2xl bg-purple-100 dark:bg-choco-900 flex items-center justify-center text-2xl mb-2 group-hover:rotate-6 transition">🐾</div>
+                <span class="font-bold text-xs text-choco-800 dark:text-mint-100 text-center">Hewan Favorit</span>
+              </button>
+              <button onclick="switchTab('finance')" class="group flex flex-col items-center p-4 rounded-3xl bg-white dark:bg-choco-800 border-2 border-choco-700/10 dark:border-mint-300/15 shadow-sm hover:scale-105 transition">
+                <div class="w-12 h-12 rounded-2xl bg-teal-100 dark:bg-choco-900 flex items-center justify-center text-2xl mb-2 group-hover:rotate-6 transition">💰</div>
+                <span class="font-bold text-xs text-choco-800 dark:text-mint-100 text-center">Uang Kas</span>
+              </button>
+              <button onclick="switchTab('admin')" class="group flex flex-col items-center p-4 rounded-3xl bg-white dark:bg-choco-800 border-2 border-choco-700/10 dark:border-mint-300/15 shadow-sm hover:scale-105 transition">
+                <div class="w-12 h-12 rounded-2xl bg-amber-100 dark:bg-choco-900 flex items-center justify-center text-2xl mb-2 group-hover:rotate-6 transition">🔐</div>
+                <span class="font-bold text-xs text-choco-800 dark:text-mint-100 text-center">Menu Admin</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderStudentsScreen() {
+      return `
+        <div class="space-y-5 max-w-6xl mx-auto animate-app-in pb-12">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 class="font-display font-bold text-2xl sm:text-3xl text-choco-800 dark:text-mint-200">Daftar Anggota Kelas</h2>
+              <p class="text-xs text-choco-500 dark:text-mint-300">Klik kartu siswa untuk melihat detail lengkap atau edit oleh Admin.</p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3.5">
+            ${window.appData.students.map(s => `
+              <div onclick="openStudentDetail(${s.no})" class="cursor-pointer group p-4 rounded-2xl bg-white/90 dark:bg-choco-800/95 border border-choco-700/10 hover:border-choco-700 dark:hover:border-mint-400 shadow-sm hover:shadow-md transition">
+                <div class="flex items-center justify-between mb-2">
+                  <span class="w-7 h-7 rounded-lg bg-choco-700 dark:bg-mint-400 text-mint-50 dark:text-choco-900 font-bold text-xs flex items-center justify-center">${s.no}</span>
+                  <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${s.gender === 'Laki-laki' ? 'bg-sky-100 text-sky-800' : 'bg-pink-100 text-pink-800'}">${s.gender}</span>
+                </div>
+                <h3 class="font-display font-bold text-base text-choco-800 dark:text-mint-100 group-hover:text-choco-600 transition truncate">${s.name}</h3>
+                <p class="text-[11px] font-mono text-choco-400 mt-0.5">NISN: ${s.nisn}</p>
+                ${s.role ? `<span class="inline-block mt-2 px-2 py-0.5 rounded bg-mint-200 dark:bg-choco-900 text-choco-800 dark:text-mint-300 text-[10px] font-extrabold">👑 ${s.role}</span>` : ''}
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderStructureScreen() {
+      return `
+        <div class="space-y-5 max-w-5xl mx-auto animate-app-in pb-12">
+          <h2 class="font-display font-bold text-2xl sm:text-3xl text-choco-800 dark:text-mint-200">Struktur Organisasi Kelas</h2>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            ${window.appData.structure.map(st => `
+              <div class="p-5 rounded-3xl bg-white/90 dark:bg-choco-800/90 border border-choco-700/10 flex items-center gap-4 shadow-sm">
+                <div class="w-12 h-12 rounded-2xl bg-mint-200 dark:bg-choco-900 flex items-center justify-center text-2xl shrink-0">${st.icon}</div>
+                <div>
+                  <span class="text-[10px] font-extrabold uppercase text-choco-400 dark:text-mint-300">${st.role}</span>
+                  <h3 class="font-display font-bold text-base sm:text-lg text-choco-800 dark:text-mint-100">${st.name}</h3>
+                  <p class="text-xs text-choco-500 dark:text-mint-200/70">${st.desc}</p>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderScheduleScreen() {
+      const days = ["Senin", "Selasa", "Rabu", "Kamis", "Jumat"];
+      const sched = window.appData.jadwal[window.currentScheduleType];
+      return `
+        <div class="space-y-5 max-w-5xl mx-auto animate-app-in pb-12">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <h2 class="font-display font-bold text-2xl sm:text-3xl text-choco-800 dark:text-mint-200">Jadwal Pelajaran</h2>
+            <div class="inline-flex p-1 rounded-2xl bg-white dark:bg-choco-800 border">
+              <button onclick="switchScheduleType('ganjil')" class="px-4 py-1.5 rounded-xl text-xs font-bold ${window.currentScheduleType === 'ganjil' ? 'bg-choco-700 dark:bg-mint-400 text-mint-50 dark:text-choco-900' : ''}">Minggu Ganjil</button>
+              <button onclick="switchScheduleType('genap')" class="px-4 py-1.5 rounded-xl text-xs font-bold ${window.currentScheduleType === 'genap' ? 'bg-choco-700 dark:bg-mint-400 text-mint-50 dark:text-choco-900' : ''}">Minggu Genap</button>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+            ${days.map(d => `
+              <div class="p-4 rounded-3xl bg-white/90 dark:bg-choco-800/90 border border-choco-700/10 shadow-sm">
+                <h3 class="font-display font-bold text-base text-choco-800 dark:text-mint-200 pb-2 mb-3 border-b">${d}</h3>
+                <ul class="space-y-2 text-xs">
+                  ${(sched[d] || []).map(l => `<li class="p-2 rounded-xl bg-mint-50 dark:bg-choco-900">${l}</li>`).join('')}
+                </ul>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderPiketScreen() {
+      const days = ["Senin", "Selasa", "Rabu", "Kamis", "Jumat"];
+      return `
+        <div class="space-y-5 max-w-5xl mx-auto animate-app-in pb-12">
+          <h2 class="font-display font-bold text-2xl sm:text-3xl text-choco-800 dark:text-mint-200">Jadwal Piket Kelas</h2>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+            ${days.map(d => `
+              <div class="p-4 rounded-3xl bg-white/90 dark:bg-choco-800/90 border border-choco-700/10 shadow-sm">
+                <h3 class="font-display font-bold text-base text-choco-800 dark:text-mint-200 pb-2 mb-3 border-b">${d}</h3>
+                <div class="flex flex-wrap gap-1.5">
+                  ${(window.appData.piket[d] || []).map(m => `<span class="px-2.5 py-1 rounded-lg bg-mint-100 dark:bg-choco-900 text-xs font-bold text-choco-800 dark:text-mint-100">${m}</span>`).join('')}
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderPlaylistScreen() {
+      return `
+        <div class="space-y-5 max-w-5xl mx-auto animate-app-in pb-12">
+          <h2 class="font-display font-bold text-2xl sm:text-3xl text-choco-800 dark:text-mint-200">Playlist Fav Song X DKV 2</h2>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            ${window.appData.students.map(s => `
+              <div class="p-3.5 rounded-2xl bg-white/90 dark:bg-choco-800/90 border border-choco-700/10 flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-pink-100 dark:bg-choco-900 flex items-center justify-center text-lg">🎵</div>
+                <div class="min-w-0 flex-1">
+                  <p class="font-display font-bold text-sm truncate">${s.song || '-'}</p>
+                  <p class="text-xs text-choco-400 truncate">${s.no}. ${s.name}</p>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderPetsScreen() {
+      return `
+        <div class="space-y-5 max-w-5xl mx-auto animate-app-in pb-12">
+          <h2 class="font-display font-bold text-2xl sm:text-3xl text-choco-800 dark:text-mint-200">Hewan Favorit</h2>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            ${window.appData.students.map(s => `
+              <div class="p-3.5 rounded-2xl bg-white/90 dark:bg-choco-800/90 border border-choco-700/10 flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-purple-100 dark:bg-choco-900 flex items-center justify-center text-lg">🐾</div>
+                <div class="min-w-0 flex-1">
+                  <p class="font-display font-bold text-sm truncate">${s.pet || '-'}</p>
+                  <p class="text-xs text-choco-400 truncate">${s.no}. ${s.name}</p>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderFinanceScreen() {
+      const monthData = window.appData.kas[window.currentKasMonth] || { perPerson: 5000, customTotal: 0, records: {} };
+      let paidCount = 0;
+      let calcSum = 0;
+      window.appData.students.forEach(s => {
+        const rec = monthData.records[s.no] || { paid: false, amount: 5000 };
+        if (rec.paid) { paidCount++; calcSum += Number(rec.amount || 5000); }
+      });
+      const totalDisplay = monthData.customTotal > 0 ? monthData.customTotal : calcSum;
+
+      return `
+        <div class="space-y-6 max-w-5xl mx-auto animate-app-in pb-12">
+          <div class="rounded-3xl bg-white/90 dark:bg-choco-800/90 p-6 border border-choco-700/10 shadow-sm">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b">
+              <div>
+                <span class="text-xs font-bold uppercase text-choco-400">Transparansi Keuangan Bendahara</span>
+                <h2 class="font-display font-bold text-2xl sm:text-3xl text-choco-800 dark:text-mint-200 mt-1">Uang Kas Kelas</h2>
+              </div>
+              <div class="flex items-center gap-3">
+                <select id="kasMonthSelector" onchange="changeKasMonth(this.value)" class="px-4 py-2.5 rounded-2xl bg-mint-100 dark:bg-choco-900 font-bold text-sm">
+                  ${MONTHS.map(m => `<option value="${m}" ${m === window.currentKasMonth ? 'selected' : ''}>${m}</option>`).join('')}
+                </select>
+                <div class="px-4 py-2.5 rounded-2xl bg-choco-700 dark:bg-mint-400 text-mint-50 dark:text-choco-900 font-bold text-sm">
+                  Rp${totalDisplay.toLocaleString('id-ID')}
+                </div>
+              </div>
+            </div>
+
+            <div class="mt-4 flex flex-wrap items-center justify-between gap-3 text-xs font-bold">
+              <span>Bulan ${window.currentKasMonth} • Standar: Rp${Number(monthData.perPerson).toLocaleString('id-ID')} / siswa</span>
+              <span>Lunas: ${paidCount} / ${window.appData.students.length} Siswa</span>
+            </div>
+
+            <div class="mt-4 overflow-x-auto rounded-2xl border">
+              <table class="w-full text-left text-sm">
+                <thead>
+                  <tr class="bg-mint-100 dark:bg-choco-900 text-xs uppercase font-extrabold">
+                    <th class="p-3 w-12">No</th>
+                    <th class="p-3">Nama Siswa</th>
+                    <th class="p-3">Iuran</th>
+                    <th class="p-3 text-center">Status</th>
+                    ${window.isAdmin ? '<th class="p-3 text-right">Aksi Online</th>' : ''}
+                  </tr>
+                </thead>
+                <tbody class="divide-y">
+                  ${window.appData.students.map(s => {
+                    const rec = monthData.records[s.no] || { paid: false, amount: 5000 };
+                    return `
+                      <tr class="hover:bg-mint-50/50 dark:hover:bg-choco-900/50">
+                        <td class="p-3">${s.no}</td>
+                        <td class="p-3 font-bold">${s.name}</td>
+                        <td class="p-3">Rp${Number(rec.amount).toLocaleString('id-ID')}</td>
+                        <td class="p-3 text-center">
+                          <span class="px-2.5 py-1 rounded-full text-xs font-bold ${rec.paid ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}">
+                            ${rec.paid ? '✓ Lunas' : 'Belum'}
+                          </span>
+                        </td>
+                        ${window.isAdmin ? `<td class="p-3 text-right"><button onclick="toggleKasStatus(${s.no})" class="px-3 py-1 rounded bg-choco-700 text-white text-xs font-bold">Ubah</button></td>` : ''}
+                      </tr>
+                    `;
+                  }).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderAdminScreen() {
+      return `
+        <div class="space-y-6 max-w-3xl mx-auto animate-app-in pb-12">
+          <div class="p-6 rounded-3xl bg-white/90 dark:bg-choco-800/90 border border-choco-700/10 shadow-sm text-center">
+            <div class="w-16 h-16 mx-auto rounded-2xl bg-amber-100 dark:bg-choco-900 flex items-center justify-center text-3xl mb-3">🔐</div>
+            <h2 class="font-display font-bold text-2xl text-choco-800 dark:text-mint-200">Panel Kontrol Admin Online</h2>
+            <p class="text-xs text-choco-500 dark:text-mint-300 mt-1 mb-5">Password Rahasia: <strong class="font-mono text-amber-600 dark:text-amber-400">KAMPUNG</strong></p>
+            
+            ${window.isAdmin ? `
+              <div class="p-4 rounded-2xl bg-emerald-50 dark:bg-choco-900 border border-emerald-500/30 text-emerald-700 dark:text-emerald-300 text-sm font-bold mb-4">
+                ✓ Mode Admin Aktif. Setiap perubahan kas atau data akan langsung disinkronkan ke Cloud Firestore secara real-time.
+              </div>
+              <button onclick="logoutAdmin()" class="px-6 py-3 rounded-2xl bg-rose-600 text-white font-bold text-sm shadow">Keluar Admin</button>
+            ` : `
+              <button onclick="openAdminModal()" class="px-6 py-3 rounded-2xl bg-choco-700 dark:bg-mint-400 text-mint-50 dark:text-choco-900 font-extrabold text-sm shadow">Masukkan Password Admin</button>
+            `}
+          </div>
+        </div>
+      `;
+    }
+
+    // Global helper functions attached to window
+    window.openAppModal = function(html) {
+      document.getElementById('modalBodyContent').innerHTML = html;
+      const m = document.getElementById('appModal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+
+    window.closeAppModal = function() {
+      document.getElementById('appModal').classList.add('hidden');
+      document.getElementById('appModal').classList.remove('flex');
+    }
+
+    window.openStudentDetail = function(no) {
+      const s = window.appData.students.find(item => item.no === no);
+      if(!s) return;
+      window.openAppModal(`
+        <div class="space-y-4">
+          <div class="flex items-center gap-4">
+            <div class="w-14 h-14 rounded-2xl bg-choco-700 dark:bg-mint-400 text-mint-50 dark:text-choco-900 font-bold text-xl flex items-center justify-center">${s.no}</div>
+            <div>
+              <span class="text-xs px-2 py-0.5 rounded bg-mint-100 dark:bg-choco-800 font-bold">${s.gender} • ${s.religion}</span>
+              <h3 class="font-display font-bold text-xl text-choco-800 dark:text-mint-100 mt-0.5">${s.name}</h3>
+              <p class="text-xs font-mono text-choco-400">NISN: ${s.nisn} ${s.nickname ? `• ${s.nickname}` : ''}</p>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs font-medium">
+            <div class="p-3 rounded-xl bg-white dark:bg-choco-800 border"><strong>Hobi:</strong> ${s.hobby || '-'}</div>
+            <div class="p-3 rounded-xl bg-white dark:bg-choco-800 border"><strong>Cita-cita:</strong> ${s.dream || '-'}</div>
+            <div class="p-3 rounded-xl bg-white dark:bg-choco-800 border"><strong>Asal SMP:</strong> ${s.smp || '-'}</div>
+            <div class="p-3 rounded-xl bg-white dark:bg-choco-800 border"><strong>Hewan Fav:</strong> ${s.pet || '-'}</div>
+            <div class="col-span-full p-3 rounded-xl bg-white dark:bg-choco-800 border"><strong>Lagu Fav:</strong> ${s.song || '-'}</div>
+          </div>
+        </div>
+      `);
+    }
+
+    window.handleGlobalSearch = function(query) {
+      const q = query.toLowerCase().trim();
+      if(!q) return;
+      const found = window.appData.students.find(s => s.name.toLowerCase().includes(q) || s.nisn.includes(q));
+      if(found) window.openStudentDetail(found.no);
+    }
+
+    window.openAdminModal = function() {
+      if(window.isAdmin) {
+        window.showToast('Mode Admin sudah aktif!');
+        return;
+      }
+      document.getElementById('adminPassInput').value = '';
+      document.getElementById('adminErrText').classList.add('hidden');
+      const m = document.getElementById('adminModal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+
+    window.closeAdminModal = function() {
+      document.getElementById('adminModal').classList.add('hidden');
+      document.getElementById('adminModal').classList.remove('flex');
+    }
+
+    window.handleAdminLogin = function(e) {
+      e.preventDefault();
+      const val = document.getElementById('adminPassInput').value.trim();
+      if(val === 'KAMPUNG') {
+        window.isAdmin = true;
+        sessionStorage.setItem('xdkv2_admin_app', 'true');
+        window.closeAdminModal();
+        syncAdminStatus();
+        window.renderCurrentScreen();
+        window.showToast('Berhasil masuk Mode Admin!');
+      } else {
+        document.getElementById('adminErrText').classList.remove('hidden');
+      }
+    }
+
+    window.logoutAdmin = function() {
+      window.isAdmin = false;
+      sessionStorage.removeItem('xdkv2_admin_app');
+      syncAdminStatus();
+      window.renderCurrentScreen();
+      window.showToast('Keluar dari Mode Admin.');
+    }
+
+    function syncAdminStatus() {
+      const stat = document.getElementById('adminSidebarStatus');
+      const topLbl = document.getElementById('topAdminLabel');
+      if(window.isAdmin) {
+        if(stat) stat.textContent = "Aktif";
+        if(topLbl) topLbl.textContent = "Admin Aktif";
+      } else {
+        if(stat) stat.textContent = "Terkunci";
+        if(topLbl) topLbl.textContent = "Admin";
+      }
+    }
+
+    window.toggleDarkMode = function() {
+      document.documentElement.classList.toggle('dark');
+      const isDark = document.documentElement.classList.contains('dark');
+      localStorage.setItem('xdkv2_theme_app', isDark ? 'dark' : 'light');
+    }
+
+    if(localStorage.getItem('xdkv2_theme_app') === 'dark') {
+      document.documentElement.classList.add('dark');
+    }
+
+    window.switchScheduleType = function(t) {
+      window.currentScheduleType = t;
+      window.renderCurrentScreen();
+    }
+
+    window.changeKasMonth = function(m) {
+      window.currentKasMonth = m;
+      window.renderCurrentScreen();
+    }
+
+    window.toggleKasStatus = async function(no) {
+      if(!window.isAdmin) return;
+      const rec = window.appData.kas[window.currentKasMonth].records[no];
+      rec.paid = !rec.paid;
+      await window.persistDataToCloud();
+      window.renderCurrentScreen();
+    }
+
+    window.openCloudModal = function() {
+      document.getElementById('cloudModal').classList.remove('hidden');
+      document.getElementById('cloudModal').classList.add('flex');
+    }
+
+    window.closeCloudModal = function() {
+      document.getElementById('cloudModal').classList.add('hidden');
+      document.getElementById('cloudModal').classList.remove('flex');
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      syncAdminStatus();
+      window.renderCurrentScreen();
+      initFirebase();
+    });
+  </script>
+</body>
+</html>
