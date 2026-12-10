@@ -254,14 +254,14 @@
     import { getFirestore, doc, setDoc, getDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
     // Global Environment variables provided by container
-    const appId = typeof __app_id !== 'undefined' ? __app_id : 'xdkv2-smkn4batam-default';
-    const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : {
-      apiKey: "AIzaSyDummyKeyForFallbackOnly",
-      authDomain: "xdkv2-app.firebaseapp.com",
-      projectId: "xdkv2-app",
-      storageBucket: "xdkv2-app.appspot.com",
-      messagingSenderId: "123456789",
-      appId: "1:12345:web:abcde"
+    const firebaseConfig = {
+      apiKey: "AIzaSyB6VScgyZuDbm9qHmMvDlFD9At7xFn14lA",
+      authDomain: "kas-x-dkv-2.firebaseapp.com",
+      projectId: "kas-x-dkv-2",
+      storageBucket: "kas-x-dkv-2.firebasestorage.app",
+      messagingSenderId: "117287270428",
+      appId: "1:117287270428:web:0dd6ad5737468e5cb007d9",
+      measurementId: "G-56FNPPX6N0"
     };
 
     document.getElementById('lblAppId').textContent = appId;
