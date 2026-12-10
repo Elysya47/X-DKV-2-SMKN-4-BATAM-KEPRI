@@ -264,7 +264,9 @@
       measurementId: "G-56FNPPX6N0"
     };
 
-    document.getElementById('lblAppId').textContent = appId;
+    const appId = firebaseConfig.appId || "kas-x-dkv-2";
+    const lblAppId = document.getElementById('lblAppId');
+    if (lblAppId) lblAppId.textContent = appId;
 
     let db, auth, currentUser = null;
     let isFirebaseReady = false;
