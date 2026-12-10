@@ -268,6 +268,8 @@
 
     let db, auth, currentUser = null;
     let isFirebaseReady = false;
+    let isSyncingToCloud = false;
+    let lastLocalMutationAt = 0;
 
     // Default data structure
     const DEFAULT_DATA = {
@@ -365,7 +367,23 @@
       };
     });
 
-    window.appData = JSON.parse(JSON.stringify(DEFAULT_DATA));
+    // Memuat cadangan lokal jika tersedia agar tidak ter-reset
+    function loadInitialState() {
+      try {
+        const cached = localStorage.getItem('xdkv2_cloud_backup_v1');
+        if (cached) {
+          const parsed = JSON.parse(cached);
+          if (parsed && parsed.students && parsed.kas) {
+            return parsed;
+          }
+        }
+      } catch (e) {
+        console.warn("Gagal membaca cadangan lokal:", e);
+      }
+      return JSON.parse(JSON.stringify(DEFAULT_DATA));
+    }
+
+    window.appData = loadInitialState();
     window.isAdmin = sessionStorage.getItem('xdkv2_admin_app') === 'true';
     window.currentTab = 'home';
     window.currentScheduleType = 'ganjil';
@@ -373,6 +391,7 @@
 
     // Initialize Firebase & Firestore sync
     async function initFirebase() {
+      const connLbl = document.getElementById('lblConnStatus');
       try {
         const app = initializeApp(firebaseConfig);
         db = getFirestore(app);
@@ -384,39 +403,84 @@
           await signInAnonymously(auth);
         }
         currentUser = auth.currentUser;
-        isFirebaseReady = true;
+        if (!currentUser) return;
 
-        // Sync from Firestore path: artifacts/{appId}/public/data/classdata
-        const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'classdata');
+        isFirebaseReady = true;
+        if (connLbl) {
+          connLbl.textContent = "Aktif & Sinkron (Online)";
+          connLbl.className = "text-emerald-600 font-bold";
+        }
+
+        // Strict path sesuai aturan Firestore: artifacts/{appId}/public/data/classdata/main
+        const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'classdata', 'main');
         
-        onSnapshot(docRef, (snapshot) => {
+        onSnapshot(docRef, { includeMetadataChanges: true }, (snapshot) => {
+          // Cegah race condition: abaikan snapshot jika sedang mengirim data atau dari pending local writes
+          if (snapshot.metadata.hasPendingWrites || isSyncingToCloud) {
+            return;
+          }
+          if (Date.now() - lastLocalMutationAt < 2500) {
+            return;
+          }
+
           if (snapshot.exists()) {
             const remoteData = snapshot.data();
-            if (remoteData && remoteData.students) {
+            if (remoteData && remoteData.students && remoteData.kas) {
               window.appData = remoteData;
-              renderCurrentScreen();
+              try {
+                localStorage.setItem('xdkv2_cloud_backup_v1', JSON.stringify(window.appData));
+              } catch (e) {}
+              window.renderCurrentScreen();
             }
           } else {
-            // Seed initial data if not exists
-            setDoc(docRef, DEFAULT_DATA);
+            // Seed initial data ke Firestore jika belum ada dokumen di cloud
+            window.persistDataToCloud(true);
           }
         }, (err) => {
           console.error("Firestore sync error:", err);
+          if (connLbl) {
+            connLbl.textContent = "Mode Offline (Cadangan Lokal)";
+            connLbl.className = "text-amber-600 font-bold";
+          }
         });
 
       } catch (e) {
         console.warn("Firebase offline mode / fallback:", e);
+        isFirebaseReady = false;
+        if (connLbl) {
+          connLbl.textContent = "Mode Offline (Cadangan Lokal)";
+          connLbl.className = "text-amber-600 font-bold";
+        }
       }
     }
 
-    window.persistDataToCloud = async function() {
-      if (!isFirebaseReady || !db) return;
+    window.persistDataToCloud = async function(silent = false) {
+      lastLocalMutationAt = Date.now();
+      // Selalu simpan cadangan lokal secara sinkron
       try {
-        const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'classdata');
+        localStorage.setItem('xdkv2_cloud_backup_v1', JSON.stringify(window.appData));
+      } catch (e) {
+        console.warn("Gagal menyimpan cadangan lokal:", e);
+      }
+
+      if (!isFirebaseReady || !db || !auth?.currentUser) {
+        if (!silent) showToast('Tersimpan di perangkat (Offline)');
+        return;
+      }
+
+      isSyncingToCloud = true;
+      try {
+        const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'classdata', 'main');
         await setDoc(docRef, window.appData);
-        showToast('Data tersimpan di cloud!');
+        lastLocalMutationAt = Date.now();
+        if (!silent) showToast('Perubahan tersimpan & sinkron ke Cloud!');
       } catch (e) {
         console.error("Failed saving to cloud:", e);
+        if (!silent) showToast('Gagal sinkron ke Cloud, tersimpan lokal.');
+      } finally {
+        setTimeout(() => {
+          isSyncingToCloud = false;
+        }, 800);
       }
     };
 
@@ -710,7 +774,7 @@
                             ${rec.paid ? '✓ Lunas' : 'Belum'}
                           </span>
                         </td>
-                        ${window.isAdmin ? `<td class="p-3 text-right"><button onclick="toggleKasStatus(${s.no})" class="px-3 py-1 rounded bg-choco-700 text-white text-xs font-bold">Ubah</button></td>` : ''}
+                        ${window.isAdmin ? `<td class="p-3 text-right"><button onclick="toggleKasStatus('${window.currentKasMonth}', ${s.no})" class="px-3 py-1 rounded bg-choco-700 text-white text-xs font-bold hover:opacity-90 transition">Ubah</button></td>` : ''}
                       </tr>
                     `;
                   }).join('')}
@@ -734,7 +798,14 @@
               <div class="p-4 rounded-2xl bg-emerald-50 dark:bg-choco-900 border border-emerald-500/30 text-emerald-700 dark:text-emerald-300 text-sm font-bold mb-4">
                 ✓ Mode Admin Aktif. Setiap perubahan kas atau data akan langsung disinkronkan ke Cloud Firestore secara real-time.
               </div>
-              <button onclick="logoutAdmin()" class="px-6 py-3 rounded-2xl bg-rose-600 text-white font-bold text-sm shadow">Keluar Admin</button>
+              <div class="flex flex-wrap items-center justify-center gap-3">
+                <button onclick="openKasMetaModal()" class="px-5 py-3 rounded-2xl bg-choco-700 dark:bg-mint-400 text-mint-50 dark:text-choco-900 font-bold text-xs shadow">Edit Nominal Kas</button>
+                <button onclick="openStrukturEditModal()" class="px-5 py-3 rounded-2xl bg-mint-200 dark:bg-choco-700 text-choco-800 dark:text-mint-100 font-bold text-xs shadow">Edit Struktur</button>
+                <button onclick="openScheduleEditModal()" class="px-5 py-3 rounded-2xl bg-mint-200 dark:bg-choco-700 text-choco-800 dark:text-mint-100 font-bold text-xs shadow">Edit Jadwal</button>
+                <button onclick="openPiketEditModal()" class="px-5 py-3 rounded-2xl bg-mint-200 dark:bg-choco-700 text-choco-800 dark:text-mint-100 font-bold text-xs shadow">Edit Piket</button>
+                <button onclick="resetAllData()" class="px-5 py-3 rounded-2xl bg-amber-600 text-white font-bold text-xs shadow">Reset Default</button>
+                <button onclick="logoutAdmin()" class="px-5 py-3 rounded-2xl bg-rose-600 text-white font-bold text-xs shadow">Keluar Admin</button>
+              </div>
             ` : `
               <button onclick="openAdminModal()" class="px-6 py-3 rounded-2xl bg-choco-700 dark:bg-mint-400 text-mint-50 dark:text-choco-900 font-extrabold text-sm shadow">Masukkan Password Admin</button>
             `}
@@ -776,9 +847,190 @@
             <div class="p-3 rounded-xl bg-white dark:bg-choco-800 border"><strong>Hewan Fav:</strong> ${s.pet || '-'}</div>
             <div class="col-span-full p-3 rounded-xl bg-white dark:bg-choco-800 border"><strong>Lagu Fav:</strong> ${s.song || '-'}</div>
           </div>
+          ${window.isAdmin ? `
+            <div class="pt-3 border-t flex justify-end">
+              <button onclick="openStudentEditForm(${s.no})" class="px-4 py-2 rounded-xl bg-choco-700 dark:bg-mint-400 text-mint-50 dark:text-choco-900 font-bold text-xs shadow">✏️ Edit Biodata Siswa</button>
+            </div>
+          ` : ''}
         </div>
       `);
     }
+
+    window.openStudentEditForm = function(no) {
+      if (!window.isAdmin) return;
+      const s = window.appData.students.find(item => item.no === no);
+      if (!s) return;
+      window.openAppModal(`
+        <h3 class="font-display font-bold text-lg text-choco-800 dark:text-mint-100 mb-3">Edit Biodata: ${s.name}</h3>
+        <form onsubmit="saveStudentEdit(event, ${s.no})" class="space-y-2.5 text-xs">
+          <div><label class="font-bold">Nama Lengkap</label><input id="edName" value="${s.name}" class="w-full p-2.5 rounded-xl bg-white dark:bg-choco-800 border" required /></div>
+          <div class="grid grid-cols-2 gap-2">
+            <div><label class="font-bold">Panggilan</label><input id="edNick" value="${s.nickname || ''}" class="w-full p-2.5 rounded-xl bg-white dark:bg-choco-800 border" /></div>
+            <div><label class="font-bold">Jabatan</label><input id="edRole" value="${s.role || ''}" class="w-full p-2.5 rounded-xl bg-white dark:bg-choco-800 border" /></div>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div><label class="font-bold">Hobi</label><input id="edHobby" value="${s.hobby || ''}" class="w-full p-2.5 rounded-xl bg-white dark:bg-choco-800 border" /></div>
+            <div><label class="font-bold">Cita-cita</label><input id="edDream" value="${s.dream || ''}" class="w-full p-2.5 rounded-xl bg-white dark:bg-choco-800 border" /></div>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div><label class="font-bold">Asal SMP</label><input id="edSmp" value="${s.smp || ''}" class="w-full p-2.5 rounded-xl bg-white dark:bg-choco-800 border" /></div>
+            <div><label class="font-bold">Hewan Favorit</label><input id="edPet" value="${s.pet || ''}" class="w-full p-2.5 rounded-xl bg-white dark:bg-choco-800 border" /></div>
+          </div>
+          <div><label class="font-bold">Lagu Favorit</label><input id="edSong" value="${s.song || ''}" class="w-full p-2.5 rounded-xl bg-white dark:bg-choco-800 border" /></div>
+          <button type="submit" class="w-full py-2.5 mt-2 rounded-xl bg-choco-700 dark:bg-mint-400 text-mint-50 dark:text-choco-900 font-extrabold">Simpan Perubahan</button>
+        </form>
+      `);
+    };
+
+    window.saveStudentEdit = async function(e, no) {
+      e.preventDefault();
+      if (!window.isAdmin) return;
+      const idx = window.appData.students.findIndex(item => item.no === no);
+      if (idx === -1) return;
+      window.appData.students[idx] = {
+        ...window.appData.students[idx],
+        name: document.getElementById('edName').value.trim(),
+        nickname: document.getElementById('edNick').value.trim(),
+        role: document.getElementById('edRole').value.trim(),
+        hobby: document.getElementById('edHobby').value.trim(),
+        dream: document.getElementById('edDream').value.trim(),
+        smp: document.getElementById('edSmp').value.trim(),
+        pet: document.getElementById('edPet').value.trim(),
+        song: document.getElementById('edSong').value.trim()
+      };
+      window.closeAppModal();
+      window.renderCurrentScreen();
+      await window.persistDataToCloud();
+    };
+
+    window.openKasMetaModal = function() {
+      if (!window.isAdmin) return;
+      const m = window.currentKasMonth;
+      const data = window.appData.kas[m];
+      window.openAppModal(`
+        <h3 class="font-display font-bold text-lg mb-3">Edit Kas Bulan ${m}</h3>
+        <form onsubmit="updateKasMeta(event)" class="space-y-3 text-xs">
+          <div><label class="font-bold">Iuran Standar Per Siswa (Rp)</label><input id="kasPerPerson" type="number" value="${data.perPerson}" class="w-full p-2.5 rounded-xl bg-white dark:bg-choco-800 border" required /></div>
+          <div><label class="font-bold">Total Saldo Khusus (Isi 0 untuk hitung otomatis)</label><input id="kasCustomTotal" type="number" value="${data.customTotal}" class="w-full p-2.5 rounded-xl bg-white dark:bg-choco-800 border" required /></div>
+          <button type="submit" class="w-full py-2.5 rounded-xl bg-choco-700 dark:bg-mint-400 text-mint-50 dark:text-choco-900 font-extrabold">Simpan Nominal Kas</button>
+        </form>
+      `);
+    };
+
+    window.updateKasMeta = async function(e) {
+      e.preventDefault();
+      if (!window.isAdmin) return;
+      const m = window.currentKasMonth;
+      const perPerson = Number(document.getElementById('kasPerPerson').value) || 5000;
+      const customTotal = Number(document.getElementById('kasCustomTotal').value) || 0;
+      window.appData.kas[m].perPerson = perPerson;
+      window.appData.kas[m].customTotal = customTotal;
+      window.appData.students.forEach(s => {
+        if (window.appData.kas[m].records[s.no]) {
+          window.appData.kas[m].records[s.no].amount = perPerson;
+        }
+      });
+      window.closeAppModal();
+      window.renderCurrentScreen();
+      await window.persistDataToCloud();
+    };
+
+    window.openStrukturEditModal = function() {
+      if (!window.isAdmin) return;
+      window.openAppModal(`
+        <h3 class="font-display font-bold text-lg mb-3">Edit Struktur Organisasi</h3>
+        <form onsubmit="saveStrukturEdit(event)" class="space-y-2.5 text-xs">
+          ${window.appData.structure.map((st, idx) => `
+            <div>
+              <label class="font-bold">${st.role}</label>
+              <input id="strName_${idx}" value="${st.name}" class="w-full p-2 rounded-xl bg-white dark:bg-choco-800 border" required />
+            </div>
+          `).join('')}
+          <button type="submit" class="w-full py-2.5 mt-2 rounded-xl bg-choco-700 dark:bg-mint-400 text-mint-50 dark:text-choco-900 font-extrabold">Simpan Struktur</button>
+        </form>
+      `);
+    };
+
+    window.saveStrukturEdit = async function(e) {
+      e.preventDefault();
+      if (!window.isAdmin) return;
+      window.appData.structure.forEach((st, idx) => {
+        const el = document.getElementById(`strName_${idx}`);
+        if (el) st.name = el.value.trim();
+      });
+      window.closeAppModal();
+      window.renderCurrentScreen();
+      await window.persistDataToCloud();
+    };
+
+    window.openScheduleEditModal = function() {
+      if (!window.isAdmin) return;
+      const type = window.currentScheduleType;
+      const days = ["Senin", "Selasa", "Rabu", "Kamis", "Jumat"];
+      window.openAppModal(`
+        <h3 class="font-display font-bold text-lg mb-3">Edit Jadwal (${type.toUpperCase()})</h3>
+        <form onsubmit="saveScheduleEdit(event)" class="space-y-2.5 text-xs">
+          ${days.map(d => `
+            <div>
+              <label class="font-bold">${d} (Pisahkan dengan koma)</label>
+              <input id="sch_${d}" value="${(window.appData.jadwal[type][d] || []).join(', ')}" class="w-full p-2 rounded-xl bg-white dark:bg-choco-800 border" />
+            </div>
+          `).join('')}
+          <button type="submit" class="w-full py-2.5 mt-2 rounded-xl bg-choco-700 dark:bg-mint-400 text-mint-50 dark:text-choco-900 font-extrabold">Simpan Jadwal</button>
+        </form>
+      `);
+    };
+
+    window.saveScheduleEdit = async function(e) {
+      e.preventDefault();
+      if (!window.isAdmin) return;
+      const type = window.currentScheduleType;
+      const days = ["Senin", "Selasa", "Rabu", "Kamis", "Jumat"];
+      days.forEach(d => {
+        const val = document.getElementById(`sch_${d}`).value;
+        window.appData.jadwal[type][d] = val.split(',').map(x => x.trim()).filter(Boolean);
+      });
+      window.closeAppModal();
+      window.renderCurrentScreen();
+      await window.persistDataToCloud();
+    };
+
+    window.openPiketEditModal = function() {
+      if (!window.isAdmin) return;
+      const days = ["Senin", "Selasa", "Rabu", "Kamis", "Jumat"];
+      window.openAppModal(`
+        <h3 class="font-display font-bold text-lg mb-3">Edit Jadwal Piket</h3>
+        <form onsubmit="savePiketEdit(event)" class="space-y-2.5 text-xs">
+          ${days.map(d => `
+            <div>
+              <label class="font-bold">${d} (Pisahkan dengan koma)</label>
+              <input id="pkt_${d}" value="${(window.appData.piket[d] || []).join(', ')}" class="w-full p-2 rounded-xl bg-white dark:bg-choco-800 border" />
+            </div>
+          `).join('')}
+          <button type="submit" class="w-full py-2.5 mt-2 rounded-xl bg-choco-700 dark:bg-mint-400 text-mint-50 dark:text-choco-900 font-extrabold">Simpan Piket</button>
+        </form>
+      `);
+    };
+
+    window.savePiketEdit = async function(e) {
+      e.preventDefault();
+      if (!window.isAdmin) return;
+      const days = ["Senin", "Selasa", "Rabu", "Kamis", "Jumat"];
+      days.forEach(d => {
+        const val = document.getElementById(`pkt_${d}`).value;
+        window.appData.piket[d] = val.split(',').map(x => x.trim()).filter(Boolean);
+      });
+      window.closeAppModal();
+      window.renderCurrentScreen();
+      await window.persistDataToCloud();
+    };
+
+    window.resetAllData = async function() {
+      if (!window.isAdmin) return;
+      window.appData = JSON.parse(JSON.stringify(DEFAULT_DATA));
+      window.renderCurrentScreen();
+      await window.persistDataToCloud();
+    };
 
     window.handleGlobalSearch = function(query) {
       const q = query.toLowerCase().trim();
@@ -859,12 +1111,19 @@
       window.renderCurrentScreen();
     }
 
-    window.toggleKasStatus = async function(no) {
-      if(!window.isAdmin) return;
-      const rec = window.appData.kas[window.currentKasMonth].records[no];
+    window.toggleKasStatus = async function(monthOrNo, maybeNo) {
+      if (!window.isAdmin) return;
+      const month = typeof monthOrNo === 'string' ? monthOrNo : window.currentKasMonth;
+      const no = typeof maybeNo === 'number' ? maybeNo : monthOrNo;
+      if (!window.appData.kas[month]) return;
+      if (!window.appData.kas[month].records[no]) {
+        window.appData.kas[month].records[no] = { paid: false, amount: window.appData.kas[month].perPerson || 5000 };
+      }
+      const rec = window.appData.kas[month].records[no];
       rec.paid = !rec.paid;
-      await window.persistDataToCloud();
+      // Render ulang UI secara instan sebelum menunggu jaringan
       window.renderCurrentScreen();
+      await window.persistDataToCloud();
     }
 
     window.openCloudModal = function() {
